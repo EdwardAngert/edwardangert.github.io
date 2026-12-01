@@ -1404,41 +1404,13 @@ People have reported it [redirecting to scams and ads](https://github.com/blockl
 
 If you subscribed to the list, delete it:
 
-The command removes the Block List Project phishing list.
-To remove a different list, replace the URL on the first line with its address:
-
-```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
-LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
-SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
-  | curl -s http://localhost/api/auth --data @- \
-  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
-curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
-  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
-  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
-curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
-```
-
-`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
-To remove an allowlist, change `block` to `allow`.
-If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
-To find the port, run `pihole-FTL --config webserver.port` on the Pi.
-
-Pi-hole stops using the list right away, so you don't need to update Gravity.
-The dashboard's domain count changes after the next Gravity update.
-
-To use the web interface instead, go to **Lists** and select the trash icon next to the list.
-Pi-hole deletes it without asking you to confirm.
+See [A list hasn't updated in a long time](./troubleshooting/#a-list-hasnt-updated-in-a-long-time) for the removal command.
 
 You don't need to replace it with another list.
 
 For phishing coverage, use [HaGeZi TIF](#recommended-blocklists).
 If you subscribe to other Block List Project lists, check each one's `Last modified` date.
-The date is in the comment lines at the top of the list file.
-Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
-
-```shell
-curl -s https://blocklistproject.github.io/Lists/phishing.txt | grep -m 1 -iE 'last (modified|updated)'
-```
+To print the date, see [A list hasn't updated in a long time](./troubleshooting/#a-list-hasnt-updated-in-a-long-time).
 
 ## Checkpoint
 
@@ -1833,30 +1805,7 @@ sudo pihole -g
 Remove a list when its project is archived or stops updating, or when you no longer want what it blocks.
 To check a list's age, see [A list hasn't updated in a long time](./troubleshooting/#a-list-hasnt-updated-in-a-long-time).
 
-The command removes the Block List Project phishing list.
-To remove a different list, replace the URL on the first line with its address:
-
-```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
-LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
-SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
-  | curl -s http://localhost/api/auth --data @- \
-  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
-curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
-  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
-  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
-curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
-```
-
-`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
-To remove an allowlist, change `block` to `allow`.
-If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
-To find the port, run `pihole-FTL --config webserver.port` on the Pi.
-
-Pi-hole stops using the list right away, so you don't need to update Gravity.
-The dashboard's domain count changes after the next Gravity update.
-
-To use the web interface instead, go to **Lists** and select the trash icon next to the list.
-Pi-hole deletes it without asking you to confirm.
+See [A list hasn't updated in a long time](./troubleshooting/#a-list-hasnt-updated-in-a-long-time) for the removal command.
 
 ## Back up your configuration
 
@@ -2780,8 +2729,35 @@ If the command prints nothing, check that the URL is correct.
 Some lists don't include a date.
 
 Blocklist projects get archived - [anudeepND/whitelist](https://github.com/anudeepND/whitelist) was archived in August 2025, for example.
-If a source goes dark, [remove it](./maintenance/#remove-a-blocklist-from-pi-hole) and replace it if you still need that coverage.
+If a source goes dark, remove it and replace it if you still need that coverage.
 [OISD Big](https://oisd.nl/) is a good general-purpose fallback, and [The Firebog](https://firebog.net/) still curates a list of actively maintained sources.
+
+To remove a list:
+
+The command removes the Block List Project phishing list.
+To remove a different list, replace the URL on the first line with its address:
+
+```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
+LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
+SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
+  | curl -s http://localhost/api/auth --data @- \
+  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
+curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
+  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
+  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
+curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
+```
+
+`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
+To remove an allowlist, change `block` to `allow`.
+If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+To find the port, run `pihole-FTL --config webserver.port` on the Pi.
+
+Pi-hole stops using the list right away, so you don't need to update Gravity.
+The dashboard's domain count changes after the next Gravity update.
+
+To use the web interface instead, go to **Lists** and select the trash icon next to the list.
+Pi-hole deletes it without asking you to confirm.
 
 #### A list URL returns a 404
 
