@@ -1028,59 +1028,6 @@ Not listed above, but worth knowing about:
   - Blocks newly registered and algorithmically generated domains, a category that malware command-and-control infrastructure relies on.
     This can improve your security posture, but can lead to more false positives.
 
-## What happened to the Block List Project?
-
-[Verified: Per vendor docs, December 2026]
-
-This guide no longer recommends the Block List Project's phishing list (BLP Phishing) as a supplement to HaGeZi TIF.
-
-- The [Block List Project repository](https://github.com/blocklistproject/Lists) was archived on October 27, 2026, and is read-only.
-- The phishing list's header reads `Last modified: 2026-07-06`. The URL still downloads, so Pi-hole shows no sign that the list is frozen.
-- No new phishing domains are being added, and false positives aren't being fixed.
-- I found no announcement or explanation from the project.
-
-Don't visit the project's old website, `blocklist.site`.
-
-People have reported it [redirecting to scams and ads](https://github.com/blocklistproject/Lists/issues/1586) and [showing a page that asks visitors to copy and run commands](https://github.com/blocklistproject/Lists/discussions/2588).
-
-If you subscribed to the list, delete it:
-
-The command removes the Block List Project phishing list.
-To remove a different list, replace the URL on the first line with its address:
-
-```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
-LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
-SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
-  | curl -s http://localhost/api/auth --data @- \
-  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
-curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
-  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
-  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
-curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
-```
-
-`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
-To remove an allowlist, change `block` to `allow`.
-If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
-To find the port, run `pihole-FTL --config webserver.port` on the Pi.
-
-Pi-hole stops using the list right away, so you don't need to update Gravity.
-The dashboard's domain count changes after the next Gravity update.
-
-To use the web interface instead, go to **Lists** and select the trash icon next to the list.
-Pi-hole deletes it without asking you to confirm.
-
-You don't need to replace it with another list.
-
-For phishing coverage, use [HaGeZi TIF](#recommended-blocklists).
-If you subscribe to other Block List Project lists, check each one's `Last modified` date.
-The date is in the comment lines at the top of the list file.
-Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
-
-```shell
-curl -s https://blocklistproject.github.io/Lists/phishing.txt | grep -m 1 -iE 'last (modified|updated)'
-```
-
 ## Add blocklists to Pi-hole
 
 To add a list:
@@ -1439,6 +1386,59 @@ MAC address recognition only works for devices on the same router hop as the Pi-
 For devices behind a second router or managed switch, use the IP address instead.
 If the router assigns IPs dynamically, assign a static DHCP lease for that device in your router settings, or the IP may change after a reboot.
 :::
+
+## What happened to the Block List Project?
+
+[Verified: Per vendor docs, December 2026]
+
+This guide no longer recommends the Block List Project's phishing list (BLP Phishing) as a supplement to HaGeZi TIF.
+
+- The [Block List Project repository](https://github.com/blocklistproject/Lists) was archived on October 27, 2026, and is read-only.
+- The phishing list's header reads `Last modified: 2026-07-06`. The URL still downloads, so Pi-hole shows no sign that the list is frozen.
+- No new phishing domains are being added, and false positives aren't being fixed.
+- I found no announcement or explanation from the project.
+
+Don't visit the project's old website, `blocklist.site`.
+
+People have reported it [redirecting to scams and ads](https://github.com/blocklistproject/Lists/issues/1586) and [showing a page that asks visitors to copy and run commands](https://github.com/blocklistproject/Lists/discussions/2588).
+
+If you subscribed to the list, delete it:
+
+The command removes the Block List Project phishing list.
+To remove a different list, replace the URL on the first line with its address:
+
+```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
+LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
+SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
+  | curl -s http://localhost/api/auth --data @- \
+  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
+curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
+  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
+  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
+curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
+```
+
+`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
+To remove an allowlist, change `block` to `allow`.
+If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+To find the port, run `pihole-FTL --config webserver.port` on the Pi.
+
+Pi-hole stops using the list right away, so you don't need to update Gravity.
+The dashboard's domain count changes after the next Gravity update.
+
+To use the web interface instead, go to **Lists** and select the trash icon next to the list.
+Pi-hole deletes it without asking you to confirm.
+
+You don't need to replace it with another list.
+
+For phishing coverage, use [HaGeZi TIF](#recommended-blocklists).
+If you subscribe to other Block List Project lists, check each one's `Last modified` date.
+The date is in the comment lines at the top of the list file.
+Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
+
+```shell
+curl -s https://blocklistproject.github.io/Lists/phishing.txt | grep -m 1 -iE 'last (modified|updated)'
+```
 
 ## Checkpoint
 
