@@ -13,6 +13,7 @@ next:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Verified from '../../../components/Verified.astro';
+import RemoveList from './_remove-list.mdx';
 
 Pi-hole v6 manages blocklists and allowlists natively through the web interface or command line.
 
@@ -53,7 +54,7 @@ This guide uses HaGeZi because the tiered approach balances between "fewest poss
 Most of the setup in this guide relies on one maintainer.
 
 Six of the lists below come from HaGeZi.
-If the project goes inactive, the supplementary lists (Perflyst Smart-TV, BLP Phishing) will keep working, but the core blocklist won't update.
+If the project goes inactive, the Perflyst Smart-TV supplementary list will keep working, but the core blocklist won't update.
 [OISD Big](https://oisd.nl/) is a natural, and still excellent, fallback.
 
 :::note[Blocklists/Allowlists and Blacklists/Whitelists]
@@ -153,15 +154,18 @@ Pi-hole deduplicates during Gravity updates so it won't break anything, but it's
      Smart TV telemetry and ads
 
      ```url
-     https://perflyst.github.io/PiHoleBlocklist/SmartTV-AGH.txt
+     https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV.txt
      ```
 
-   - BLP Phishing
+     This list blocks `osb.samsungqbe.com`, which some Samsung apps need.
+     If you have a Samsung TV, see the [Samsung allowlist](#samsung-smart-tvs).
 
-     Phishing domains - supplements HaGeZi TIF
+     An earlier version of this guide linked `SmartTV-AGH.txt`, which is the AdGuard Home version.
+     If you subscribed to it, [remove it](/docs/pi-hole/maintenance/#remove-a-blocklist-from-pi-hole) and add the list above.
+     The address to remove is:
 
      ```url
-     https://blocklistproject.github.io/Lists/phishing.txt
+     https://perflyst.github.io/PiHoleBlocklist/SmartTV-AGH.txt
      ```
 
 </Steps>
@@ -519,6 +523,9 @@ This can be useful for a child's device or a school-issued laptop.
    | DoH/VPN/TOR bypass (prevents tunneling out of filtering)                                                                                       | `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh-vpn-proxy-bypass.txt` |
    | Domains registered in the last week and domains that look randomly generated. More info at [hagezi/nrd](https://github.com/hagezi/nrd#readme). | `https://cdn.jsdelivr.net/gh/hagezi/nrd@latest/adblock/dga7.txt` |
 
+   The DoH/VPN/TOR bypass list also blocks Tailscale, iCloud Private Relay, and some commercial VPNs.
+   Don't apply it to a group with a device that needs one of them, including a device you reach over [Tailscale](/docs/pi-hole/tailscale/).
+
    <Aside type="note" title="Blocking YouTube via DNS is all-or-nothing" icon="youtube">
     There's no way to allow educational content while blocking everything else.
 
@@ -543,6 +550,21 @@ MAC address recognition only works for devices on the same router hop as the Pi-
 For devices behind a second router or managed switch, use the IP address instead.
 If the router assigns IPs dynamically, assign a static DHCP lease for that device in your router settings, or the IP may change after a reboot.
 :::
+
+## How to remove a blocklist or allowlist
+
+If you subscribed to a list you don't want anymore, you can delete it:
+
+<RemoveList />
+
+## Check when a list was last updated
+
+The date is in the comment lines at the top of the list file.
+Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
+
+```shell
+curl -s https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt | grep -m 1 -iE 'last (modified|updated)'
+```
 
 ## Checkpoint
 
