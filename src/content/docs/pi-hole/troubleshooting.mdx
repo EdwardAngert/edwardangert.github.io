@@ -588,6 +588,9 @@ Unmatched clients fall back to the `Default` group.
 **Fix**: Add a second client entry for the device's `100.x.x.x` address and put that entry in the same group as the MAC entry.
 Run `tailscale status` on the Pi to find the address.
 
+If the group has the DoH/VPN/TOR bypass list, remove that list first.
+It [blocks Tailscale](/docs/pi-hole/block-allow-lists/#block-youtube-and-social-media-for-a-specific-device).
+
 See [Control Blocking Per Device with Groups](/docs/pi-hole/block-allow-lists/#control-blocking-per-device-with-groups).
 
 ### Pi-hole web interface loads but DNS isn't filtering

@@ -1,4 +1,5 @@
-Replace the URL on the first line with the address of the list you're removing, then run the command:
+The command removes the Block List Project phishing list.
+To remove a different list, replace the URL on the first line with its address:
 
 ```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
 LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
@@ -14,6 +15,7 @@ curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
 `HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
 To remove an allowlist, change `block` to `allow`.
 If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+To find the port, run `pihole-FTL --config webserver.port` on the Pi.
 
 Pi-hole stops using the list right away, so you don't need to update Gravity.
 The dashboard's domain count changes after the next Gravity update.

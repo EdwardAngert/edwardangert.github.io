@@ -15,7 +15,7 @@ Pi-hole is a DNS-based ad blocker for your whole network.
 
 ![Pi-hole dashboard](./screenshots/pi-hole-dashboard.png)
 
-## What Pi-hole Does
+## What Pi-hole does
 
 When a device on your network tries to access something from the internet, it checks in with Pi-hole first.
 Pi-hole checks the address against a list you've configured, and if that resource isn't on the list, it allows the device to connect.
@@ -26,21 +26,20 @@ Unlike a browser extension, Pi-hole works on almost every device on your network
 It can also block known malware domains, phishing sites, and telemetry endpoints.
 Blocking ad server requests before they're made can also speed up page loads.
 
-### Pi-hole Limitations
+### Pi-hole limitations
 
 Pi-hole works at the DNS level ([DNS Reddit ELI5](https://www.reddit.com/r/explainlikeimfive/comments/fx4sgy/eli5_what_is_dns/fms3kk2/)).
 It sees the domain name but not the URL or content, so it can't distinguish between types of content on the same domain.
 `youtube.com` is either blocked entirely or not at all.
 
-Some streaming services serve ads through the same domains as their content.
-Pi-hole cannot block Hulu or Disney+ ads on their ad-supported plans without breaking the service.
+Some streaming services serve ads through the same domains as their content, which can make them impossible to fix without breaking playback.
 
 For most other services, you can [add service-specific rules to the allowlists](./block-allow-lists/#fix-streaming-services-and-other-broken-sites) when you get to that page, or skip ahead if that's your main use case.
 
 You can set up a Pi-hole to reduce the advertising noise of the internet.
 But if you're looking for a way to remove the essay before a recipe, this isn't it.
 
-## Why This Guide Exists
+## Why this guide exists
 
 Due to some hardware issues in the past, I've had to rebuild this setup several times, collecting steps from around the internet each time.
 This guide is a collection of my notes, organized into documentation to help other people set up or rebuild their Pi-hole.
@@ -83,7 +82,7 @@ If you identify any errors or areas for improvement, [submit a GitHub issue](htt
 - Familiarity with a terminal and the command line, or at least comfort following terminal commands.
   Most commands in this guide can be copied and pasted, and I try to explain the ones that can't be.
 
-## In This Guide
+## In this guide
 
 - [Set Up Raspberry Pi OS](./install-configure/)
   - Flash the SD card, harden the OS with UFW and Fail2Ban, set a static IP.
@@ -96,7 +95,7 @@ If you identify any errors or areas for improvement, [submit a GitHub issue](htt
 - [Use Pi-hole as a VPN to Block Ads on the Go with Tailscale](./tailscale/)
   - Block ads on your phone and laptop anywhere, remote admin access, no port forwarding required.
 - [Pi-hole Maintenance and Advanced Configuration](./maintenance/)
-  - Update Pi-hole, export/import backups with Teleporter, tune `pihole.toml`, offload logs to a USB drive.
+  - Update Pi-hole, remove a blocklist, export/import backups with Teleporter, tune `pihole.toml`, offload logs to a USB drive.
 - [Troubleshooting](./troubleshooting/)
   - Fix common installation issues, DNS failures, broken streaming services, Gravity errors, and Tailscale DNS problems.
 - [Give Claude Code Access to Pi-hole Logs and Diagnostics](./claude-code-access/)
@@ -110,7 +109,7 @@ Source: https://edwardangert.com/docs/pi-hole/install-configure/
 
 [Verified: Tested, August 2026]
 
-## Install Software Locally
+## Install software locally
 
 The tools below are linked to their official download pages.
 
@@ -126,27 +125,21 @@ For macOS users with Homebrew:
 brew install sdformatter raspberry-pi-imager
 ```
 
-## Format the SD Card
+## Format the SD card
 
 :::caution
 This process erases everything on the SD card.
 :::
-
-<Steps>
 
 1. Insert a microSD card, then open SD Card Formatter and choose the card from the **Select card** dropdown.
 1. Select **Format** to format the card.
    - The default settings are fine: Quick format and no volume label.
 1. Exit SD Card Formatter and leave the SD card inserted.
 
-</Steps>
-
-## Create the Pi OS Image on the SD Card
+## Create the Pi OS image on the SD card
 
 Raspberry Pi Imager makes the SD card a bootable drive.
 After you set up the SD card, you'll install it in the Raspberry Pi as its primary drive.
-
-<Steps>
 
 1. Open Raspberry Pi Imager.
 1. **Select your Raspberry Pi Device**: Raspberry Pi 4 (select your own board if it's different).
@@ -225,8 +218,6 @@ After you set up the SD card, you'll install it in the Raspberry Pi as its prima
 1. When the write completes, remove the SD card from your computer and insert it into the Raspberry Pi.
 1. Plug in the Pi and give it a few minutes to boot.
 
-</Steps>
-
 <details>
 <summary>Rebuilds and Upgrades: Confirm Your Linux Version</summary>
 
@@ -242,8 +233,6 @@ PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
 </details>
 
 ## Configure Raspberry Pi OS
-
-<Steps>
 
 1. Find the Pi's IP Address:
 
@@ -315,14 +304,10 @@ PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
 
    </Tabs>
 
-</Steps>
-
-### TP-Link Omada-Specific Steps to Find and Fix the Pi's IP
+### TP-Link Omada-specific steps to find and fix the Pi's IP
 
 <details>
 <summary>Find the Pi and set a fixed IP on a TP-Link Omada controller</summary>
-
-<Steps>
 
 1. Log in and select the site's name.
 1. Select **Clients** then **Wired** to filter the table of connected clients.
@@ -332,19 +317,15 @@ PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
 
    You should still follow the steps in the [Set a Static IP](#set-a-static-ip-address) section when you get there.
 
-</Steps>
-
 ![Set fixed IP in Omada controller](./screenshots/omada-fixed-ip-address.png)
 
 </details>
 
-### Set Up a Firewall on Your Pi with UFW
+### Set up a firewall on your Pi with UFW
 
 UFW (Uncomplicated Firewall) restricts which ports are accessible on the Pi.
 Pi-hole requires ports for DNS and the web interface.
 SSH is allowed for remote administration.
-
-<Steps>
 
 1. Install UFW:
 
@@ -398,8 +379,6 @@ SSH is allowed for remote administration.
    sudo ufw status
    ```
 
-</Steps>
-
 The `Pi-hole` rule above isn't scoped to an interface, so it applies to whatever can route to the Pi, not just your LAN.
 That's intentional: later, [Use Pi-hole DNS to Block Ads for All Devices on Your Tailnet](./tailscale/#use-pi-hole-dns-to-block-ads-for-all-devices-on-your-tailnet) depends on the same ports being reachable from the Tailscale interface too.
 
@@ -420,8 +399,6 @@ sudo ufw allow 67/udp comment 'DHCP'
 
 Fail2Ban automatically bans IPs that fail too many login attempts.
 This helps minimize the risk of brute-force attacks.
-
-<Steps>
 
 1. Install Fail2Ban:
 
@@ -462,14 +439,10 @@ This helps minimize the risk of brute-force attacks.
 
    You should see the jail listed as active with 0 currently banned IPs on a fresh install.
 
-</Steps>
-
-### Disable X11 Forwarding
+### Disable X11 forwarding
 
 SSH supports X11 forwarding, which lets a remote graphical app display on your local machine over the SSH connection.
 The Pi doesn't need this if you already have a display attached, or if you don't run graphical apps over SSH.
-
-<Steps>
 
 1. Create a new configuration file, `/etc/ssh/sshd_config.d/60-disable-x11-forwarding.conf`, to disable it:
 
@@ -483,13 +456,9 @@ The Pi doesn't need this if you already have a display attached, or if you don't
    sudo systemctl reload sshd
    ```
 
-</Steps>
-
-### Enable Automatic Security Updates
+### Enable automatic security updates
 
 Install `unattended-upgrades` to apply security patches automatically.
-
-<Steps>
 
 1. Install `unattended-upgrades`:
 
@@ -515,9 +484,7 @@ Install `unattended-upgrades` to apply security patches automatically.
    sudo unattended-upgrade --dry-run --debug
    ```
 
-</Steps>
-
-### Set a Static IP Address
+### Set a static IP address
 
 Pi-hole needs a stable IP address.
 If the router reassigns the Pi's IP after a reboot, all your DHCP clients will point at the wrong address and potentially lose access to the internet.
@@ -529,8 +496,6 @@ The variable is cleared when you exit the session.
 The `ipv4.dns` value below sets the Pi's own OS-level resolver, which it uses to look things up before Pi-hole is installed.
 It's not what Pi-hole serves to the rest of your network.
 That's a separate setting you choose on the [next page](./pihole-install/) when you pick Pi-hole's upstream DNS provider.
-
-<Steps>
 
 1. Set the static IP, gateway, and DNS.
 
@@ -630,8 +595,6 @@ That's a separate setting you choose on the [next page](./pihole-install/) when 
 
    Wait a few minutes before you SSH back in.
 
-</Steps>
-
 ## Checkpoint
 
 At this point you have a hardened Raspberry Pi OS ready for Pi-hole.
@@ -670,8 +633,6 @@ If you installed Pi-hole on an existing device or skipped to this section, these
 </details>
 
 ## Install Pi-hole
-
-<Steps>
 
 1. SSH to the Pi:
 
@@ -725,9 +686,7 @@ If you installed Pi-hole on an existing device or skipped to this section, these
 
    If you don't see the option to proceed, refresh the page.
 
-</Steps>
-
-## Optional: Configure Unbound as Recursive DNS
+## Optional: configure unbound as recursive DNS
 
 [Unbound](https://docs.pi-hole.net/guides/dns/unbound/) is a recursive DNS resolver.
 Instead of forwarding DNS queries to Cloudflare or your ISP, unbound resolves queries by [walking the DNS tree](https://notes.kodekloud.com/docs/Demystifying-DNS/DNS-as-a-System/Walking-the-DNS-Tree/page) from the root servers.
@@ -735,8 +694,6 @@ This means no single upstream provider sees all your DNS queries.
 
 Pi-hole works well with Cloudflare.
 Add unbound if you prefer the additional privacy of recursive resolution.
-
-<Steps>
 
 1. Install unbound, then immediately stop it so that you can set your own configuration:
 
@@ -817,8 +774,6 @@ Add unbound if you prefer the additional privacy of recursive resolution.
    You should see a `NOERROR` status.
    The first query may be slow as unbound builds its cache.
 
-</Steps>
-
 :::caution["port 53: Address in use"]
 If you install unbound and don't stop it right away, it will self-assign port 53 and conflict with the Pi-hole.
 
@@ -834,7 +789,7 @@ sudo systemctl restart pihole-FTL
 
 :::
 
-## Optional: Monitor Pi-hole with Netdata
+## Optional: monitor Pi-hole with Netdata
 
 [Netdata](https://www.netdata.cloud/) is a lightweight real-time monitoring tool with a built-in Pi-hole integration.
 It shows query rate, cache hits, blocked domains, and FTL status alongside system metrics such as CPU, memory, temperature, and Fail2Ban statistics.
@@ -843,8 +798,6 @@ The Pi-hole web interface already shows DNS stats.
 
 <details>
 <summary>Add Netdata if you want system-level metrics alongside your Pi-hole data.</summary>
-
-<Steps>
 
 1. Install Netdata on the stable release channel:
 
@@ -897,8 +850,6 @@ The Pi-hole web interface already shows DNS stats.
    ```
 
    The **Fail2Ban** section will appear in the dashboard showing currently banned IPs and active failures for each jail.
-
-</Steps>
 
 </details>
 
@@ -1065,6 +1016,11 @@ Pi-hole deduplicates during Gravity updates so it won't break anything, but it's
 
      An earlier version of this guide linked `SmartTV-AGH.txt`, which is the AdGuard Home version.
      If you subscribed to it, [remove it](./maintenance/#remove-a-blocklist-from-pi-hole) and add the list above.
+     The address to remove is:
+
+     ```url
+     https://perflyst.github.io/PiHoleBlocklist/SmartTV-AGH.txt
+     ```
 
 Not listed above, but worth knowing about:
 
@@ -1089,7 +1045,8 @@ People have reported it [redirecting to scams and ads](https://github.com/blockl
 
 If you subscribed to the list, delete it:
 
-Replace the URL on the first line with the address of the list you're removing, then run the command:
+The command removes the Block List Project phishing list.
+To remove a different list, replace the URL on the first line with its address:
 
 ```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
 LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
@@ -1105,6 +1062,7 @@ curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
 `HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
 To remove an allowlist, change `block` to `allow`.
 If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+To find the port, run `pihole-FTL --config webserver.port` on the Pi.
 
 Pi-hole stops using the list right away, so you don't need to update Gravity.
 The dashboard's domain count changes after the next Gravity update.
@@ -1509,7 +1467,7 @@ Network traffic itself does not flow through the Pi-hole.
 
 Now that you have your Pi-hole configured to block ads and other types of traffic you want to block, you can configure each device's network settings to use the Pi IP as its DNS server, or you can have your router send all DNS requests through the Pi-hole.
 
-## Configure Network-Wide Blocking
+## Configure network-wide blocking
 
 Configure your router's DHCP server to hand out the Pi-hole's IP as the DNS server and use Cloudflare as a backup.
 
@@ -1523,7 +1481,7 @@ In your router's DHCP settings, set:
 This looks different for each router brand.
 Look for **DHCP**, **LAN**, or **DNS** settings.
 
-### Devices Might Bypass Pi-hole in Favor of Secondary DNS
+### Devices might bypass Pi-hole in favor of secondary DNS
 
 Nothing in DNS requires a client to prefer the first server it was handed.
 
@@ -1543,13 +1501,11 @@ If you're chasing intermittent blocking, check this before anything else, and se
 The resolver behavior described here is drawn from how each operating system's resolver documents its own selection order, not from measurements on my network.
 The rest of this section is tested.
 
-### Set Up Network-Wide Pi-hole on a TP-Link Omada Controller
+### Set up network-wide Pi-hole on a TP-Link Omada controller
 
 These steps are Omada controller-specific, but the language might be similar on other hardware.
 
 ![Omada controller DNS server settings](./screenshots/omada-dns-server-settings.png)
-
-<Steps>
 
 1. Log in to the Omada controller and select the site's name.
 1. In the sidebar, under **Configuration**, select **Network Config** > **LAN**.
@@ -1560,8 +1516,6 @@ These steps are Omada controller-specific, but the language might be similar on 
 1. In the second box, enter `1.1.1.1` to use Cloudflare as a backup DNS server.
 1. Select **Save** then **Apply** to save and apply the settings.
 
-</Steps>
-
 After you save the settings, devices need to renew their DHCP lease to pick up the new DNS server.
 This happens automatically when the lease expires (typically within 24 hours, depending on your router), or immediately if you disconnect and reconnect Wi-Fi, or restart the device.
 
@@ -1569,7 +1523,7 @@ For a smart TV, that means a full power cycle from the menu or the old favorite:
 
 **Verify it's working**: On a device that has renewed its lease, open the Pi-hole query log and browse to a few sites - you should see the device's IP appear as a client.
 
-## Optional: Force Devices That Ignore Router DNS to Use the Pi-hole
+## Optional: force devices that ignore router DNS to use the Pi-hole
 
 [Verified: Tested, August 2026]
 
@@ -1581,7 +1535,7 @@ Some smart devices like Chromecast and Samsung Smart TVs ignore the DNS server y
 
 **This can't be fixed from the Pi itself**.
 Network traffic doesn't flow through the Pi-hole (as stated above), so a device's DNS query to `8.8.8.8` never reaches the Pi to intercept in the first place.
-Catching it requires a rule on whatever box actually sits between your devices and the internet: your router.
+Catching it requires a rule on whatever box sits between your devices and the internet: your router.
 
 **Blocking the hardcoded address outright doesn't work either**.
 Chromecast in particular refuses to function at all if `8.8.8.8` is unreachable, rather than falling back to the DNS server it was assigned.
@@ -1592,16 +1546,12 @@ The fix has to be a transparent redirect that still gives the device a real answ
 
 If your router is a TP-Link Omada Gateway (not just an Omada-managed switch or access point), use the built-in **DNS Override** feature:
 
-<Steps>
-
 1. In the Omada controller, go to **Device Config** > **DNS**.
 1. Select the **DNS Proxy** tab and enable **DNS Proxy**.
 1. Under **Proxy Type**, select **DNS Override**.
 1. Set **Primary DNS Server** to your Pi-hole's IP address, and optionally a **Secondary DNS Server** as a fallback, such as `1.1.1.1`.
 1. Under **Apply Network**, select which networks this applies to.
 1. Select **Save**.
-
-</Steps>
 
 This transparently redirects DNS requests bound for any other server to Pi-hole instead, for the networks you selected, with no per-device configuration.
 It requires an actual Omada Gateway unit (not all Omada hardware qualifies).
@@ -1649,7 +1599,7 @@ This page covers two features:
 - **Exit node for a private, ad-blocking VPN** (optional)
   - Route all of a device's traffic through your home Pi, so you get Pi-hole ad blocking even when away from home.
 
-## Why Tailscale Instead of Port Forwarding
+## Why Tailscale instead of port forwarding
 
 Tailscale creates an encrypted peer-to-peer network called a "tailnet" between your devices using WireGuard.
 The Pi is only available to devices logged in to your Tailscale network.
@@ -1663,8 +1613,7 @@ This works, but exposes those ports to the public internet and increases the ris
 - Pi-hole installed and working
 - [UFW active](./install-configure/#set-up-a-firewall-on-your-pi-with-ufw)
 
-## Install Tailscale and Connect
-
+## Install Tailscale and connect
 
 1. Install Tailscale on the Pi:
 
@@ -1705,12 +1654,10 @@ This works, but exposes those ports to the public internet and increases the ris
 
    From another device on your tailnet (phone, laptop), SSH to the Pi's Tailscale IP and open `https://100.x.x.x/admin` in a browser.
 
-
-## Use Pi-hole DNS to Block Ads for All Devices on Your Tailnet
+## Use Pi-hole DNS to block ads for all devices on your tailnet
 
 By default, Tailscale uses its own DNS resolver.
 Configure Pi-hole as the DNS server for your tailnet to enable ad blocking on every connected device wherever it is.
-
 
 1. Allow Pi-hole to accept DNS queries from devices connected to the tailnet:
 
@@ -1734,21 +1681,19 @@ Configure Pi-hole as the DNS server for your tailnet to enable ad blocking on ev
 1. Enable **Override local DNS** so that all tailnet devices use these nameservers instead of their own.
 1. Select **Save**.
 
-
 DNS queries from any device on your tailnet now go to your Pi-hole, regardless of where you are.
 
 Each device on your tailnet is reachable at its `100.x.x.x` address, or by its MagicDNS name if you've enabled MagicDNS.
 That tailnet address is also what appears in the Pi-hole query log under **Client** while the device is connected, rather than the device's LAN IP.
 
-## Optional: Use the Pi as an Exit Node for a Private VPN
+## Optional: use the Pi as an exit node for a private VPN
 
 An exit node routes all of a device's traffic through the Pi, not just DNS.
 Your phone or laptop appears to be on your home network when away.
 
 This is useful for accessing local resources or creating another layer of privacy while traveling.
 
-### Enable the Exit Node on the Pi
-
+### Enable the exit node on the Pi
 
 1. Enable IP forwarding.
    This is required for the Pi to route packets on behalf of other devices:
@@ -1772,8 +1717,7 @@ This is useful for accessing local resources or creating another layer of privac
 
    Tailscale requires explicit admin console approval.
 
-
-### Enable the Exit Node on Your Devices
+### Enable the exit node on your devices
 
 Advertising an exit node doesn't automatically route traffic through it.
 
@@ -1889,7 +1833,8 @@ sudo pihole -g
 Remove a list when its project is archived or stops updating, or when you no longer want what it blocks.
 To check a list's age, see [A list hasn't updated in a long time](./troubleshooting/#a-list-hasnt-updated-in-a-long-time).
 
-Replace the URL on the first line with the address of the list you're removing, then run the command:
+The command removes the Block List Project phishing list.
+To remove a different list, replace the URL on the first line with its address:
 
 ```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
 LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
@@ -1905,6 +1850,7 @@ curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
 `HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
 To remove an allowlist, change `block` to `allow`.
 If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+To find the port, run `pihole-FTL --config webserver.port` on the Pi.
 
 Pi-hole stops using the list right away, so you don't need to update Gravity.
 The dashboard's domain count changes after the next Gravity update.
@@ -2939,6 +2885,9 @@ Unmatched clients fall back to the `Default` group.
 **Fix**: Add a second client entry for the device's `100.x.x.x` address and put that entry in the same group as the MAC entry.
 Run `tailscale status` on the Pi to find the address.
 
+If the group has the DoH/VPN/TOR bypass list, remove that list first.
+It [blocks Tailscale](./block-allow-lists/#block-youtube-and-social-media-for-a-specific-device).
+
 See [Control Blocking Per Device with Groups](./block-allow-lists/#control-blocking-per-device-with-groups).
 
 ### Pi-hole web interface loads but DNS isn't filtering
@@ -3052,7 +3001,7 @@ You can learn more about ACL in the [Red Hat documentation](https://docs.redhat.
 
 Skip to [Choose Your Setup](./claude-code-access/#choose-your-setup) for the commands and configuration.
 
-## Should Claude Code Have Root or Use sudo?
+## Should Claude Code have root or use sudo?
 
 No.
 
@@ -3079,7 +3028,7 @@ By default, `sudo` caches that authentication for 15 minutes (5 minutes as of Ra
 If you type your `sudo` password in a terminal and then start `claude` in that same terminal, Claude Code's commands inherit the cached ticket.
 For the rest of that time window, every `sudo` command it runs succeeds without a password prompt.
 
-### If sudo Says a Password Is Required inside Claude Code
+### If sudo says a password is required inside Claude Code
 
 A command that needs `sudo` fails immediately, with the error below, instead of pausing to ask you for a password.
 
@@ -3101,7 +3050,7 @@ Neither of the two fixes that the error message suggests work from Claude Code (
 
 An askpass helper still has to produce your real password non-interactively, which means the password would need to live somewhere Claude Code's user account (current user) can read it, like a file, an environment variable, or a secrets store it shells out to.
 
-### If sudo Is Passwordless
+### If sudo is passwordless
 
 Raspberry Pi OS disabled default passwordless `sudo` with the 6.2 release in April 2026.
 
@@ -3113,8 +3062,6 @@ The setting is stored in a file that you can find and remove.
 
 Make sure you know the password before you start.
 After you remove the file, `sudo` asks for that account's password.
-
-<Steps>
 
 1. Raspberry Pi OS names the file after the account, such as `/etc/sudoers.d/010_pi-admin-nopasswd`.
 
@@ -3150,9 +3097,7 @@ After you remove the file, `sudo` asks for that account's password.
    sudo grep -rl NOPASSWD /etc/sudoers.d/
    ```
 
-</Steps>
-
-## What ACL Grants Allow Claude Code to Do
+## What ACL grants allow Claude Code to do
 
 [Verified: Per vendor docs, August 2026]
 
@@ -3172,7 +3117,7 @@ It cannot allow or deny a domain, update gravity, restart DNS, edit any configur
 Keep in mind that this is only effective if passwordless `sudo` is off.
 If the account still has passwordless `sudo`, all `sudo` commands will be allowed.
 
-### Run a Command Yourself with Claude Code's Shell Mode
+### Run a command yourself with Claude Code's shell mode
 
 [Verified: Tested, August 2026]
 
@@ -3197,7 +3142,7 @@ The loop is: Claude diagnoses, gives you a command, you run it with `!`, and Cla
 
 If you would rather Claude Code apply list changes itself, see [Optional: Give Claude Code Write Access](./claude-code-access/extend/#optional-give-claude-code-write-access).
 
-## What Pi-hole Files Does Claude Code Need Access to?
+## What Pi-hole files does Claude Code need access to?
 
 [Verified: Per vendor docs, August 2026]
 
@@ -3216,7 +3161,7 @@ Two things need a grant: the query database, and the log files.
 | `/etc/pihole/pihole.toml`   | `0640` or `0644` | Holds password hashes in plain text                                                                     | No, [deliberately excluded](#why-piholetoml-is-excluded) |
 | `/etc/pihole/cli_pw`        | `0640`           | A readable copy would let `pihole allow`/`deny` open a write session                                    | No, [deliberately excluded](#why-cli_pw-is-excluded) |
 
-### Why pihole.toml Is Excluded
+### Why pihole.toml is excluded
 
 Don't change the mode for `pihole.toml`.
 
@@ -3228,7 +3173,7 @@ If you need a single value from it, read that value on its own:
 pihole-FTL --config webserver.api.app_sudo
 ```
 
-### Why cli_pw Is Excluded
+### Why cli_pw is excluded
 
 Don't grant access to `cli_pw`.
 
@@ -3257,7 +3202,7 @@ sudo pihole -up
 
 Left unreadable, the wait is for a password prompt on a terminal Claude Code doesn't have, the same wall as `sudo` above.
 
-## Choose Your Setup
+## Choose your setup
 
 Two decisions. Pick each once, and the rest of this page follows your choice.
 
@@ -3356,7 +3301,25 @@ The account has to be real at the process level, which works differently in each
 </TabItem>
 </Tabs>
 
-With both choices made, continue to [Set up read-only access](./claude-code-access/set-up/).
+## In this guide
+
+Already know which combination you want? Each one has a complete,
+self-contained [one-pager](./claude-code-access/one-pagers/)
+covering every step for that setup, no tabs to click through.
+
+<details>
+<summary>Pick your one-pager</summary>
+
+| Where Claude Code runs | Which account | Page |
+|---|---|---|
+| On the Pi | Your login user | [On the Pi](./claude-code-access/one-pagers/on-the-pi/) |
+| On the Pi | Dedicated agent user | [On the Pi, dedicated user](./claude-code-access/one-pagers/on-the-pi-dedicated-user/) |
+| From a workstation, over SSH | Your login user | [Over SSH](./claude-code-access/one-pagers/over-ssh/) |
+| From a workstation, over SSH | Dedicated agent user | [Over SSH, dedicated user](./claude-code-access/one-pagers/over-ssh-dedicated-user/) |
+
+</details>
+
+Would rather work through it in stages? Continue to [Set up read-only access](./claude-code-access/set-up/).
 
 ---
 
@@ -3367,7 +3330,7 @@ Source: https://edwardangert.com/docs/pi-hole/claude-code-access/set-up/
 This is step two of the staged guide.
 Start at [Give Claude Code Access to Pi-hole](./claude-code-access/) if you haven't picked your setup yet.
 
-## Create the Agent User
+## Create the agent user
 
 <Tabs syncKey="cc-identity">
 <TabItem label="Your login user">
@@ -3381,69 +3344,28 @@ Skip ahead to Install Claude Code, the next section below.
 
 [Verified: Tested, August 2026]
 
-<Steps>
+<Tabs syncKey="cc-location">
+<TabItem label="On the Pi">
 
 1. Create the user with a home directory and no `sudo` group membership:
-
-   <Tabs syncKey="cc-location">
-   <TabItem label="On the Pi">
 
    ```shell title="From the Pi"
    sudo useradd -m -s /bin/bash claude-agent
    ```
 
-   </TabItem>
-   <TabItem label="From a workstation">
-
-   ```shell title="From your workstation"
-   ssh -t pi-hole-admin 'sudo useradd -m -s /bin/bash claude-agent'
-   ```
-
-   </TabItem>
-   </Tabs>
-
 1. Tighten its home directory so other accounts can't read its session data:
-
-   <Tabs syncKey="cc-location">
-   <TabItem label="On the Pi">
 
    ```shell title="From the Pi"
    sudo chmod 750 /home/claude-agent
    ```
 
-   </TabItem>
-   <TabItem label="From a workstation">
-
-   ```shell title="From your workstation"
-   ssh -t pi-hole-admin 'sudo chmod 750 /home/claude-agent'
-   ```
-
-   </TabItem>
-   </Tabs>
-
 1. Give it a working directory, since Claude Code needs somewhere it can write:
-
-   <Tabs syncKey="cc-location">
-   <TabItem label="On the Pi">
 
    ```shell title="From the Pi"
    sudo -u claude-agent mkdir -p /home/claude-agent/pihole
    ```
 
-   </TabItem>
-   <TabItem label="From a workstation">
-
-   ```shell title="From your workstation"
-   ssh -t pi-hole-admin 'sudo -u claude-agent mkdir -p /home/claude-agent/pihole'
-   ```
-
-   </TabItem>
-   </Tabs>
-
 1. Set up access to the account:
-
-   <Tabs syncKey="cc-location">
-   <TabItem label="On the Pi">
 
    Allow your own account to become it. This rule lets you *become* `claude-agent`. It grants `claude-agent` nothing:
 
@@ -3455,8 +3377,28 @@ Skip ahead to Install Claude Code, the next section below.
 
    The last command should report `parsed OK`.
 
-   </TabItem>
-   <TabItem label="From a workstation">
+</TabItem>
+<TabItem label="From a workstation">
+
+1. Create the user with a home directory and no `sudo` group membership:
+
+   ```shell title="From your workstation"
+   ssh -t pi-hole-admin 'sudo useradd -m -s /bin/bash claude-agent'
+   ```
+
+1. Tighten its home directory so other accounts can't read its session data:
+
+   ```shell title="From your workstation"
+   ssh -t pi-hole-admin 'sudo chmod 750 /home/claude-agent'
+   ```
+
+1. Give it a working directory, since Claude Code needs somewhere it can write:
+
+   ```shell title="From your workstation"
+   ssh -t pi-hole-admin 'sudo -u claude-agent mkdir -p /home/claude-agent/pihole'
+   ```
+
+1. Set up access to the account:
 
    :::note[Two different SSH problems can look identical]
    If you haven't set up your own `pi-hole-admin` SSH access yet and hit `Permission denied (publickey,password)`, that's an ordinary "this key was never added to that account" problem, fixed with a plain `ssh-copy-id` against your own login. It has nothing to do with the `claude-agent` account below, even though the error text is the same.
@@ -3518,10 +3460,8 @@ Skip ahead to Install Claude Code, the next section below.
    Setup commands on the rest of this page use `pi-hole-admin`, because they need `sudo`.
    Claude Code only ever uses `pi-hole-agent`.
 
-   </TabItem>
-   </Tabs>
-
-</Steps>
+</TabItem>
+</Tabs>
 
 </TabItem>
 </Tabs>
@@ -3533,8 +3473,6 @@ Skip ahead to Install Claude Code, the next section below.
 
 <Tabs syncKey="cc-identity">
 <TabItem label="Your login user">
-
-<Steps>
 
 1. Install Claude Code:
 
@@ -3551,15 +3489,11 @@ Skip ahead to Install Claude Code, the next section below.
    On a headless Pi the browser can't reach Claude Code's local callback, so the login shows a code instead of redirecting.
    Open the URL on another machine, sign in, then paste the code back at the `Paste code here if prompted` prompt.
 
-</Steps>
-
 </TabItem>
 <TabItem label="Dedicated agent user">
 
 The `curl` installer places Claude Code in `~/.local/bin` for the account that runs it, so installing it as yourself leaves `claude-agent` without the command.
 Install from the apt repository instead, which puts it on the system path for every account:
-
-<Steps>
 
 1. Add the signing key and repository:
 
@@ -3602,8 +3536,6 @@ Install from the apt repository instead, which puts it on the system path for ev
    This is a second login for the same Claude account, not a second subscription.
    To skip the browser flow, run `claude setup-token` on a machine you're already signed in on and set `CLAUDE_CODE_OAUTH_TOKEN` in the agent's shell instead.
 
-</Steps>
-
 </TabItem>
 </Tabs>
 
@@ -3637,7 +3569,7 @@ Nothing gets installed on the Pi.
 </TabItem>
 </Tabs>
 
-## Grant Read Access
+## Grant read access
 
 [Verified: Tested, August 2026]
 
@@ -3645,8 +3577,6 @@ POSIX ACLs grant one account read access to one file.
 Unlike group membership, an ACL can be scoped per file, is revocable without touching the account, and grants no write access anywhere.
 
 Every command in this section runs with `sudo` on the Pi.
-
-<Steps>
 
 1. Install the ACL tools. They aren't present by default:
 
@@ -3726,8 +3656,6 @@ Every command in this section runs with `sudo` on the Pi.
    </TabItem>
    </Tabs>
 
-</Steps>
-
 Explanations:
 
 - `-R -m u:...:rX` on the log directory
@@ -3735,21 +3663,34 @@ Explanations:
   - A lowercase `r` here instead breaks the whole grant, and fails in a way that looks like the ACL never applied: a named-user entry replaces whatever the account was getting from the directory's "other" class, so `u:agent:r--` on the directory strips the execute bit it needs to enter the directory at all, and every read below it is denied.
 - `d:u:...:r` on the log directory
   - Sets a default ACL, which is what survives log rotation.
-  - Pi-hole rotates `pihole.log` daily and `FTL.log` weekly with `create 640 pihole pihole`, building a brand new file each time. An ACL set only on today's file is gone tomorrow. A default ACL is inherited by every file created in the directory afterward, including the compressed `.1` and `.2` archives.
+  - Pi-hole rotates `pihole.log` daily and `FTL.log` weekly with `create 640 pihole pihole`, building a brand new file each time.
+    An ACL set only on today's file is gone tomorrow.
+    A default ACL is inherited by every file created in the directory afterward, including the compressed `.1` and `.2` archives.
 - `u:...:r` on the query database
   - Needs no directory ACL: `/etc/pihole` is already world-traversable.
-  - This grant survives Pi-hole restarts, for a reason worth knowing rather than assuming. FTL resets the database to mode `0640` every time it starts, and a `chmod` rewrites the ACL's mask rather than removing named-user entries. The mask is a ceiling on every named entry, so what actually saves the grant is that `0640`'s group bits are `r--`, which leaves a read grant at its full value. A service that reset the same file to `0600` would drop the mask to `---` and disable the grant without removing it, and `getfacl` would still list the entry exactly where you left it. That is what the `#effective:` column reports, and it is the thing to check first when a grant that reads back correctly stops working.
+  - This grant survives Pi-hole restarts.
+    FTL resets the database to mode `0640` every time it starts, and a `chmod` rewrites the ACL's mask rather than removing named-user entries.
+    The mask is a ceiling on every named entry.
+    `0640`'s group bits are `r--`, which leaves a read grant at its full value.
+    A service that reset the same file to `0600` would drop the mask to `---` and disable the grant without removing it, and `getfacl` would still list the entry exactly where you left it.
+    That is what the `#effective:` column reports, and it is the thing to check first when a grant that reads back correctly stops working.
 - `u:...:r` on `pihole-FTL.db-wal` and `pihole-FTL.db-shm`
-  - `pihole-FTL.db` runs in SQLite's WAL journal mode, so a reader also needs to open these two sidecar files. Granting the `.db` file alone fails with `Parse error in 3rd command line argument: unable to open database file (14)`, an error that reads like a syntax problem and isn't. While FTL is stopped the sidecars don't exist at all, and the same missing grant surfaces as `attempt to write a readonly database (8)` instead, because a read-only connection has to create `-shm` before it can read a WAL database.
-  - This has to be a per-file grant, not a default ACL on `/etc/pihole` itself. That directory also holds `pihole.toml`, which this guide separately and correctly keeps off limits (it stores API password hashes in plaintext); a directory-wide default ACL would silently expose it to any account with the default grant.
-  - This grant does not survive an FTL restart, and that is a property of SQLite rather than of Pi-hole. SQLite deletes `-wal` and `-shm` when the last connection to the database closes, and creates them again when a writer next opens it. The new files are new inodes, so they arrive carrying no ACL entries at all, the same way a rotated log file does. Re-run the fourth command after anything that restarts FTL, and treat that as the running cost of reading the database this way rather than as a sign something went wrong.
+  - `pihole-FTL.db` runs in SQLite's WAL journal mode, so a reader also needs to open these two sidecar files.
+    Granting the `.db` file alone fails with `Parse error in 3rd command line argument: unable to open database file (14)`, an error that reads like a syntax problem and isn't.
+    While FTL is stopped the sidecars don't exist at all, and the same missing grant surfaces as `attempt to write a readonly database (8)` instead, because a read-only connection has to create `-shm` before it can read a WAL database.
+  - This has to be a per-file grant, not a default ACL on `/etc/pihole` itself.
+    That directory also holds `pihole.toml`, which this guide separately and correctly keeps off limits (it stores API password hashes in plaintext); a directory-wide default ACL would silently expose it to any account with the default grant.
+  - This grant does not survive an FTL restart, and that is a property of SQLite rather than of Pi-hole.
+    SQLite deletes `-wal` and `-shm` when the last connection to the database closes, and creates them again when a writer next opens it.
+    The new files are new inodes, so they arrive carrying no ACL entries at all, the same way a rotated log file does.
+    Re-run the fourth command after anything that restarts FTL, and treat that as the running cost of reading the database this way rather than as a sign something went wrong.
 
 :::note[If you ever delete the FTL database]
 FTL creates a fresh `pihole-FTL.db` when the file is missing, and the new file has no ACL.
 Re-run the third and fourth commands if you delete or restore that database.
 :::
 
-## Read Query History
+## Read query history
 
 [Verified: Per vendor docs, August 2026]
 
@@ -3784,8 +3725,8 @@ ssh pi-hole-admin "pihole-FTL sqlite3 --readonly /etc/pihole/pihole-FTL.db \
     ORDER BY timestamp DESC LIMIT 20;\""
 ```
 
-Nested double quotes around the SQL string get easy to get subtly wrong once you're wrapping an already-quoted command in `ssh host "..."`.
-A heredoc avoids the extra escaping layer entirely and matches the multi-line SQL formatting above verbatim:
+The nested double quotes here are easy to get subtly wrong.
+A heredoc avoids the extra escaping layer and matches the multi-line SQL formatting above verbatim, so it's the better default when you're calling this from your own machine rather than already logged in:
 
 ```shell "YOUR-DEVICE-IP" title="From your workstation"
 ssh pi-hole-admin bash -s <<'EOF'
@@ -3842,7 +3783,7 @@ The values are:
 
 The database lags live traffic by up to 60 seconds because FTL flushes its in-memory buffer on `database.DBinterval`, which defaults to `60`.
 
-## Verify the Boundaries
+## Verify the boundaries
 
 [Verified: Tested, August 2026]
 
@@ -3978,20 +3919,23 @@ To see the grant itself:
 getfacl -p /var/log/pihole /etc/pihole/pihole-FTL.db*
 ```
 
-A named entry can be listed and still grant nothing, so read the annotations rather than just looking for the account name. `chmod` rewrites the ACL's mask, the mask caps every named entry beneath it, and an entry the mask has zeroed is printed with `#effective:---` instead of being removed:
+A named entry can be listed and still grant nothing, so read the annotations rather than just looking for the account name.
+`chmod` rewrites the ACL's mask, the mask caps every named entry beneath it, and an entry the mask has zeroed is printed with `#effective:---` instead of being removed:
 
 ```text
 user:claude-agent:r--	#effective:---
 mask::---
 ```
 
-That is a dead grant that still looks present. To check for it directly:
+That is a dead grant that still looks present.
+To check for it directly:
 
 ```shell title="From the Pi"
 getfacl -p /var/log/pihole /etc/pihole/pihole-FTL.db* | grep 'effective:---'
 ```
 
-Any output means a grant is listed but disabled, and whatever depends on it has been failing since the last thing that reset that file's permissions. No output is the healthy result.
+Any output means a grant is listed but disabled, and whatever depends on it has been failing since the last thing that reset that file's permissions.
+No output is the healthy result.
 
 </TabItem>
 <TabItem label="From a workstation">
@@ -4000,20 +3944,23 @@ Any output means a grant is listed but disabled, and whatever depends on it has 
 ssh pi-hole-admin 'getfacl -p /var/log/pihole /etc/pihole/pihole-FTL.db*'
 ```
 
-A named entry can be listed and still grant nothing, so read the annotations rather than just looking for the account name. `chmod` rewrites the ACL's mask, the mask caps every named entry beneath it, and an entry the mask has zeroed is printed with `#effective:---` instead of being removed:
+A named entry can be listed and still grant nothing, so read the annotations rather than just looking for the account name.
+`chmod` rewrites the ACL's mask, the mask caps every named entry beneath it, and an entry the mask has zeroed is printed with `#effective:---` instead of being removed:
 
 ```text
 user:claude-agent:r--	#effective:---
 mask::---
 ```
 
-That is a dead grant that still looks present. To check for it directly:
+That is a dead grant that still looks present.
+To check for it directly:
 
 ```shell title="From your workstation"
 ssh pi-hole-admin "getfacl -p /var/log/pihole /etc/pihole/pihole-FTL.db* | grep 'effective:---'"
 ```
 
-Any output means a grant is listed but disabled, and whatever depends on it has been failing since the last thing that reset that file's permissions. No output is the healthy result.
+Any output means a grant is listed but disabled, and whatever depends on it has been failing since the last thing that reset that file's permissions.
+No output is the healthy result.
 
 </TabItem>
 </Tabs>
@@ -4113,7 +4060,7 @@ Add to `.claude/settings.json` in the project directory you run Claude Code from
 }
 ```
 
-### What ACL for Claude Code Can and Can't Do
+### What ACL for Claude Code can and can't do
 
 `pi-hole-admin` is your own account, so the `allow` rule lets Claude Code run anything on the Pi as you, `sudo` included if your account has passwordless `sudo` (even if temporarily because you entered the password recently).
 
@@ -4145,7 +4092,7 @@ The deny rules keep Claude Code off the administrative alias, so it can't reach 
 </TabItem>
 </Tabs>
 
-## Give the Agent a Context File
+## Give the agent a context file
 
 Access alone isn't enough.
 An agent that doesn't know how your network is put together can search for the wrong thing and report a confident non-answer.
@@ -4161,7 +4108,7 @@ Copy it to the directory you run Claude Code from and replace the host details w
 <details>
 <summary>CLAUDE.md</summary>
 
-```markdown title="CLAUDE.md"
+````markdown title="CLAUDE.md"
 # Pi-hole environment
 
 Context for Claude Code working on this Pi-hole install.
@@ -4306,7 +4253,7 @@ Only adlist changes need `pihole -g`, which takes several minutes and rewrites t
 
 `pihole allow --comment` accepts only `[a-zA-Z0-9_#:/.,\ -]`.
 A `+` in a comment fails the whole command.
-```
+````
 
 </details>
 
@@ -4320,7 +4267,7 @@ Apart from [Revoke Access](#revoke-access), everything on this page is optional.
 
 Start at [Give Claude Code Access to Pi-hole](./claude-code-access/) if you haven't set up access yet.
 
-## Optional: Give Claude Code Write Access
+## Optional: give Claude Code write access
 
 [Verified: Per vendor docs, August 2026]
 
@@ -4338,8 +4285,6 @@ Anything that credential can do, Claude Code can do by calling the API directly.
 
 In practice that means it can also rebuild gravity, restart DNS, delete DHCP leases and network device records, and flush the query log, which destroys the history you granted read access to in the first place.
 It can remove lists as well as add them, and `pihole disable` turns off blocking for your whole network.
-
-<Steps>
 
 1. Select where you run the commands from:
 
@@ -4438,9 +4383,7 @@ It can remove lists as well as add them, and `pihole disable` turns off blocking
 
 1. Uncomment the matching block in the **Privileges** section of your `CLAUDE.md`, so the agent knows it can run these commands directly.
 
-</Steps>
-
-### The Limit of FTL for Access
+### The limit of FTL for access
 
 The credential cannot change configuration or import a Teleporter backup.
 FTL enforces both, unconditionally, with no setting to turn them off:
@@ -4513,7 +4456,7 @@ ssh -t pi-hole-admin 'sudo setfacl -x u:claude-agent /etc/pihole/cli_pw'
 </TabItem>
 </Tabs>
 
-## Optional: Run Diagnostics That Need Root
+## Optional: run diagnostics that need root
 
 [Verified: Tested, August 2026]
 
@@ -4543,8 +4486,6 @@ agent:!:20676:0:99999:7:::
 Pinning the arguments isn't enough either.
 `sudo less <one fixed file>` still escapes to a root shell by typing `!/bin/sh` at the pager, and the same applies to `more`, `man`, `vi`, `awk`, and `find`.
 :::
-
-<Steps>
 
 1. Write a script that takes no input at all.
 
@@ -4763,14 +4704,12 @@ Pinning the arguments isn't enough either.
    </TabItem>
    </Tabs>
 
-</Steps>
-
 If you add this, uncomment the matching block in the **Privileges** section of your `CLAUDE.md` so the agent knows the wrapper exists.
 Otherwise it will keep asking you to run diagnostics by hand.
 
 </details>
 
-## Revoke Access
+## Revoke access
 
 <Tabs syncKey="cc-location">
 <TabItem label="On the Pi">
@@ -4898,10 +4837,10 @@ An entry the ACL mask has zeroed is printed as `user:claude-agent:r--	#effective
 For revocation that is the right behavior to want: the entry is genuinely still on the file and genuinely still needs removing, whether or not it was granting anything.
 Treat any named line here as unfinished work, annotation or not.
 
-The same annotation means something different when you are checking that a grant still *works*, which is covered under [Verify the Boundaries](./set-up/#verify-the-boundaries).
+The same annotation means something different when you are checking that a grant still *works*, which is covered under [Verify the Boundaries](./claude-code-access/set-up/#verify-the-boundaries).
 :::
 
-## Alternative: The Pi-hole v6 API
+## Alternative: the Pi-hole v6 API
 
 [Verified: Tested, August 2026]
 
@@ -4919,8 +4858,6 @@ It's a lower-privilege credential than your administrator password, not a read-o
 
 If you have root on the Pi, the ACL method above grants strictly less.
 :::
-
-<Steps>
 
 1. Confirm which port the API is on.
 
@@ -5028,8 +4965,6 @@ If you have root on the Pi, the ACL method above grants strictly less.
    </TabItem>
    </Tabs>
 
-</Steps>
-
 `/api/queries` filters server-side on `client_ip`, `client_name`, `domain`, `status`, `upstream`, `type`, `reply`, `dnssec`, `from`, and `until`.
 
 Unlike the database, the API takes status names such as `GRAVITY` rather than the numeric codes.
@@ -5043,7 +4978,7 @@ Update to 6.7 or later if you haven't already.
 
 Generate a new application password to revoke active sessions, including your web interface login.
 
-## What the Agent Can Still See
+## What the agent can still see
 
 [Verified: Per vendor docs, August 2026]
 
