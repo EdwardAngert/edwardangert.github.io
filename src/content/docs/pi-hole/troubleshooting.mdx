@@ -482,6 +482,27 @@ Blocklist projects get archived - [anudeepND/whitelist](https://github.com/anude
 If a source goes dark, [remove it](/docs/pi-hole/maintenance/#remove-a-blocklist-from-pi-hole) and replace it if you still need that coverage.
 [OISD Big](https://oisd.nl/) is a good general-purpose fallback, and [The Firebog](https://firebog.net/) still curates a list of actively maintained sources.
 
+#### What happened to the Block List Project?
+
+<Verified date="2026-12" method="vendor-docs" />
+
+This guide no longer recommends the Block List Project's phishing list (BLP Phishing) as a supplement to HaGeZi TIF.
+
+- The [Block List Project repository](https://github.com/blocklistproject/Lists) was archived on October 27, 2026, and is read-only.
+- The phishing list's header reads `Last modified: 2026-07-06`. The URL still downloads, so Pi-hole shows no sign that the list is frozen.
+- No new phishing domains are being added, and false positives aren't being fixed.
+- I found no announcement or explanation from the project.
+
+Don't visit the project's old website, `blocklist.site`.
+
+People have reported it [redirecting to scams and ads](https://github.com/blocklistproject/Lists/issues/1586) and [showing a page that asks visitors to copy and run commands](https://github.com/blocklistproject/Lists/discussions/2588).
+
+You don't need to replace it with another list.
+
+For phishing coverage, use [HaGeZi TIF](/docs/pi-hole/block-allow-lists/#recommended-blocklists).
+
+If you subscribed to the list, [remove it](/docs/pi-hole/maintenance/#remove-a-blocklist-from-pi-hole).
+
 #### A list URL returns a 404
 
 Projects rename tiers and reorganize files.
