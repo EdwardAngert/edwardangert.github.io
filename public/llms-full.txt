@@ -939,7 +939,7 @@ If you're just here to add lists, you can skip to these sections:
 - [Add Allowlists and Domains to Pi-hole](#add-allowlists-and-domains-to-pi-hole)
 - [Fix Streaming Services and Other Broken Sites](#fix-streaming-services-and-other-broken-sites)
 
-## How to Choose the Best Pi-hole Blocklist
+## How to choose the best Pi-hole blocklist
 
 The two most-recommended Pi-hole blocklists are [HaGeZi](https://github.com/hagezi/dns-blocklists) and [OISD](https://oisd.nl/).
 Both are well-maintained, low-false-positive options.
@@ -959,7 +959,7 @@ This guide uses HaGeZi because the tiered approach balances between "fewest poss
 Most of the setup in this guide relies on one maintainer.
 
 Six of the lists below come from HaGeZi.
-If the project goes inactive, the supplementary lists (Perflyst Smart-TV, BLP Phishing) will keep working, but the core blocklist won't update.
+If the project goes inactive, the Perflyst Smart-TV supplementary list will keep working, but the core blocklist won't update.
 [OISD Big](https://oisd.nl/) is a natural, and still excellent, fallback.
 
 :::note[Blocklists/Allowlists and Blacklists/Whitelists]
@@ -968,7 +968,7 @@ As of Pi-hole v6, Pi-hole uses the words `blocklist` and `allowlist` instead of 
 Some list maintainers still use some of the outdated language in their descriptions and in the list URLs.
 :::
 
-### Choose a HaGeZi Tier
+### Choose a HaGeZi tier
 
 - **HaGeZi Normal**
   - Balanced blocking with minimal false positives.
@@ -987,14 +987,13 @@ Some list maintainers still use some of the outdated language in their descripti
 For quick reference, the full tier progression is: Light > Normal > Pro > Pro++ > Ultimate.
 See [HaGeZi's README](https://github.com/hagezi/dns-blocklists) for descriptions of each.
 
-### Recommended Blocklists
+### Recommended blocklists
 
 If you enabled the default blocklist or previously used [The Firebog](https://firebog.net/), [StevenBlack/hosts](https://github.com/StevenBlack/hosts), or [1Hosts](https://github.com/badmojr/1Hosts), you can disable them in favor of the lists on this page.
 
 HaGeZi already includes these as upstream sources.
 They can create duplicate entries without providing additional coverage.
 Pi-hole deduplicates during Gravity updates so it won't break anything, but it's unnecessary weight.
-
 
 1. Choose one core HaGeZi list:
 
@@ -1058,17 +1057,14 @@ Pi-hole deduplicates during Gravity updates so it won't break anything, but it's
      Smart TV telemetry and ads
 
      ```url
-     https://perflyst.github.io/PiHoleBlocklist/SmartTV-AGH.txt
+     https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV.txt
      ```
 
-   - BLP Phishing
+     This list blocks `osb.samsungqbe.com`, which some Samsung apps need.
+     If you have a Samsung TV, see the [Samsung allowlist](#samsung-smart-tvs).
 
-     Phishing domains - supplements HaGeZi TIF
-
-     ```url
-     https://blocklistproject.github.io/Lists/phishing.txt
-     ```
-
+     An earlier version of this guide linked `SmartTV-AGH.txt`, which is the AdGuard Home version.
+     If you subscribed to it, [remove it](./maintenance/#remove-a-blocklist-from-pi-hole) and add the list above.
 
 Not listed above, but worth knowing about:
 
@@ -1076,10 +1072,60 @@ Not listed above, but worth knowing about:
   - Blocks newly registered and algorithmically generated domains, a category that malware command-and-control infrastructure relies on.
     This can improve your security posture, but can lead to more false positives.
 
-## Add Blocklists to Pi-hole
+## What happened to the Block List Project?
+
+[Verified: Per vendor docs, December 2026]
+
+This guide no longer recommends the Block List Project's phishing list (BLP Phishing) as a supplement to HaGeZi TIF.
+
+- The [Block List Project repository](https://github.com/blocklistproject/Lists) was archived on October 27, 2026, and is read-only.
+- The phishing list's header reads `Last modified: 2026-07-06`. The URL still downloads, so Pi-hole shows no sign that the list is frozen.
+- No new phishing domains are being added, and false positives aren't being fixed.
+- I found no announcement or explanation from the project.
+
+Don't visit the project's old website, `blocklist.site`.
+
+People have reported it [redirecting to scams and ads](https://github.com/blocklistproject/Lists/issues/1586) and [showing a page that asks visitors to copy and run commands](https://github.com/blocklistproject/Lists/discussions/2588).
+
+If you subscribed to the list, delete it:
+
+Replace the URL on the first line with the address of the list you're removing, then run the command:
+
+```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
+LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
+SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
+  | curl -s http://localhost/api/auth --data @- \
+  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
+curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
+  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
+  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
+curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
+```
+
+`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
+To remove an allowlist, change `block` to `allow`.
+If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+
+Pi-hole stops using the list right away, so you don't need to update Gravity.
+The dashboard's domain count changes after the next Gravity update.
+
+To use the web interface instead, go to **Lists** and select the trash icon next to the list.
+Pi-hole deletes it without asking you to confirm.
+
+You don't need to replace it with another list.
+
+For phishing coverage, use [HaGeZi TIF](#recommended-blocklists).
+If you subscribe to other Block List Project lists, check each one's `Last modified` date.
+The date is in the comment lines at the top of the list file.
+Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
+
+```shell
+curl -s https://blocklistproject.github.io/Lists/phishing.txt | grep -m 1 -iE 'last (modified|updated)'
+```
+
+## Add blocklists to Pi-hole
 
 To add a list:
-
 
 1. Log in to the Pi-hole web interface at `https://pi-hole.local/admin`.
 1. Go to **Lists**.
@@ -1092,8 +1138,7 @@ To add a list:
 
    Gravity also runs automatically on a weekly schedule.
 
-
-## Add Allowlists and Domains to Pi-hole
+## Add allowlists and domains to Pi-hole
 
 Pi-hole v6 offers two ways to allowlist:
 
@@ -1102,11 +1147,10 @@ Pi-hole v6 offers two ways to allowlist:
 - **Individual domain entries**: Add a single domain directly in **Domains** > **Allowlist** in the web interface.
   Best for one-off fixes when a specific service breaks.
 
-### Subscribe to a Referral Allowlist
+### Subscribe to a referral allowlist
 
 The HaGeZi Referral Allowlist is a maintained collection of domains that blocklists commonly block but that services legitimately need.
 Adding it as a subscription prevents a large category of false positives before they happen.
-
 
 1. In the Pi-hole web interface, go to **Lists**.
 1. Paste the allowlist:
@@ -1124,12 +1168,9 @@ Adding it as a subscription prevents a large category of false positives before 
 
    Gravity also runs automatically on a weekly schedule.
 
+### Add an individual domain to the allowlist
 
-### Add an Individual Domain to the Allowlist
-
-You can instruct Pi-hole to allow individual domains.
-
-This is different from the lists you added in previous sections.
+Instruct Pi-hole to allow individual domains.
 
 If you encounter an error with a website or service, check the query log at `https://pi-hole.local/admin/queries`.
 Select **Advanced filtering** to filter by client or domain and sort by time.
@@ -1137,7 +1178,7 @@ After you find the domain, select **Allow** to add the domain to the allowlist.
 
 See [Troubleshoot a Broken Service](./troubleshooting/#troubleshoot-a-broken-service) for tips.
 
-### Fix Streaming Services and Other Broken Sites
+### Fix streaming services and other broken sites
 
 If a service stops working after you set up Pi-hole, the likely cause is a blocked domain.
 The sections below list known fixes for common services.
@@ -1151,7 +1192,8 @@ For each service in the sections below, you can copy the domains from the table 
 
 Run the command for the services you use, then run `sudo pihole -g` to apply the changes.
 
-Note that domains can change.
+Domains can change.
+
 Streaming services update their CDN and analytics infrastructure regularly.
 If a service breaks again after you've already allowlisted it, check the query log for newly blocked domains.
 
@@ -1182,8 +1224,8 @@ Required for ad-supported plans.
 On Hulu's ad-supported plan, ad-serving domains share infrastructure with content delivery.
 This is server-side ad insertion (SSAI): the ads are stitched into the video stream before it reaches your device, so there is no separate ad request for Pi-hole to answer.
 
-That part hasn't changed: if you block the shared video-delivery domain itself, you break playback entirely rather than removing the ads, because the ad and the show are the same stream.
-Allowlisting can't get you out of that either - there's no ad-only piece of that stream to leave blocked while allowing the rest.
+If you block the shared video-delivery domain itself, you break playback entirely rather than removing the ads, because the ad and the show are the same stream.
+There's no ad-only piece of that stream to leave blocked while allowing the rest.
 
 ```shell title="From the Pi"
 sudo pihole allowlist geolocation.onetrust.com
@@ -1195,7 +1237,7 @@ sudo pihole allowlist geolocation.onetrust.com
 
 **Update (2026-08): blocking a different, unrelated set of domains now appears to suppress the ads entirely, without touching the video-delivery domain above.**
 Confirmed across several viewing sessions: with this guide's [HaGeZi Pro tier](#choose-a-hagezi-tier) or higher active, Hulu and Disney+ both now play with no ads at all, and playback is unaffected.
-The likely mechanism: both apps check in with an analytics/QoS SDK (Conviva, Braze) before deciding whether to insert a targeted ad, and appear to skip the ad rather than fall back to blocking playback when that check fails - a fail-soft, not a panic-stop.
+The likely mechanism: both apps check in with an analytics/QoS SDK (Conviva, Braze) before deciding whether to insert a targeted ad, and appear to skip the ad rather than fall back to blocking playback if that check fails.
 That's likely to change.
 
 `braze.com` and `conviva.com` are both already on HaGeZi's Pro tier (`pro.txt`), not just Pro++ - if you're on Pro or above, you already have this without doing anything. If you're on a lighter tier (Normal or below) and want to try this deliberately, block the two domains directly (their wildcard form covers every subdomain, so there's no need to chase the exact one your device happens to use):
@@ -1361,7 +1403,7 @@ sudo pihole allowlist ei.monday.com
 It's likely marketing/referral tracking rather than something the app itself needs, so it wasn't allowlisted here.
 If you hit a different broken feature, check the query log before assuming you need it too.
 
-## Control Blocking Per Device with Groups
+## Control blocking per device with groups
 
 By default, every device on your network is part of the same `Default` group and follows that group's rules.
 Pi-hole's group system lets you change that per device so that you can assign a group to skip blocking entirely for problem devices, or to apply stricter rules for a specific device like a child's laptop.
@@ -1370,10 +1412,9 @@ All blocklists are assigned to the `Default` group, and every device is in that 
 
 A device can be added to multiple groups at the same time and follows the combined rules of all its groups.
 
-### Skip Pi-hole for a Specific Device
+### Skip Pi-hole for a specific device
 
 Useful for a device where blocking breaks functionality and you can't or would rather not troubleshoot it (smart TVs, streaming sticks, Paramount+, Roku).
-
 
 1. Find the device's IP address in **Tools** > **Network** or based on its traffic in the **Query Log**.
 
@@ -1384,15 +1425,13 @@ Useful for a device where blocking breaks functionality and you can't or would r
 
 1. Select **Add**.
 
-
 The device now resolves DNS without any filtering.
 All other devices are unaffected.
 
-### Block YouTube and Social Media for a Specific Device
+### Block YouTube and social media for a specific device
 
 Apply extra blocklists on top of the normal ones without affecting the rest of the network.
 This can be useful for a child's device or a school-issued laptop.
-
 
 1. Confirm that the device's network traffic isn't being routed through a VPN.
 
@@ -1417,6 +1456,9 @@ This can be useful for a child's device or a school-issued laptop.
    | DoH/VPN/TOR bypass (prevents tunneling out of filtering)                                                                                       | `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh-vpn-proxy-bypass.txt` |
    | Domains registered in the last week and domains that look randomly generated. More info at [hagezi/nrd](https://github.com/hagezi/nrd#readme). | `https://cdn.jsdelivr.net/gh/hagezi/nrd@latest/adblock/dga7.txt` |
 
+   The DoH/VPN/TOR bypass list also blocks Tailscale, iCloud Private Relay, and some commercial VPNs.
+   Don't apply it to a group with a device that needs one of them, including a device you reach over [Tailscale](./tailscale/).
+
    <Aside type="note" title="Blocking YouTube via DNS is all-or-nothing" icon="youtube">
     There's no way to allow educational content while blocking everything else.
 
@@ -1430,7 +1472,6 @@ This can be useful for a child's device or a school-issued laptop.
 1. Under **Group assignment**, keep `Default` and add the new group.
 
 1. Select **Add**.
-
 
 The device is now blocked from everything in `Default` as well as the extra lists.
 Other devices that are not in the new group are unaffected.
@@ -1778,14 +1819,14 @@ Source: https://edwardangert.com/docs/pi-hole/maintenance/
 
 [Verified: Tested, August 2026]
 
-After the Pi is set up and running, use this page as a reference for [confirming sudo requires a password](#optional-require-a-password-for-sudo-commands), [running manual updates](#update-pi-hole), configuring [backups](#back-up-your-configuration) of your Pi configuration, [using a USB drive to store logs](#offload-logs-to-a-usb-drive), or setting [how long query history is kept](#optional-set-pi-hole-database-retention).
+After the Pi is set up and running, use this page as a reference for [confirming sudo requires a password](#optional-require-a-password-for-sudo-commands), [running manual updates](#update-pi-hole), [removing a blocklist](#remove-a-blocklist-from-pi-hole), configuring [backups](#back-up-your-configuration) of your Pi configuration, [using a USB drive to store logs](#offload-logs-to-a-usb-drive), or setting [how long query history is kept](#optional-set-pi-hole-database-retention).
 
 All of these sections are optional.
 
 You can use Claude Code to help diagnose Pi-hole issues.
 Go to [Give Claude Code Access to Pi-hole Logs and Diagnostics](./claude-code-access/).
 
-## Optional: Require a Password for sudo Commands
+## Optional: require a password for sudo commands
 
 [Verified: Tested, August 2026]
 
@@ -1796,8 +1837,6 @@ Remove the file so that sudo commands require authentication.
 
 Raspberry Pi OS 6.2 (April 2026) stopped creating that file on new installs, so if you flashed your SD card with a current copy of Raspberry Pi Imager, you almost certainly don't have it.
 This matters more if you're rebuilding on an older image or setting up an existing device, but the command below handles both cases either way.
-
-<Steps>
 
 1. Remove the configuration file if it exists:
 
@@ -1832,8 +1871,6 @@ This matters more if you're rebuilding on an older image or setting up an existi
    ssh pi-admin@pi-hole.local
    ```
 
-</Steps>
-
 ## Update Pi-hole
 
 Update the Pi-hole software and refresh the Gravity database with updated lists.
@@ -1845,16 +1882,42 @@ sudo pihole -up && \
 sudo pihole -g
 ```
 
-## Back Up Your Configuration
+## Remove a blocklist from Pi-hole
+
+[Verified: Tested, December 2026]
+
+Remove a list when its project is archived or stops updating, or when you no longer want what it blocks.
+To check a list's age, see [A list hasn't updated in a long time](./troubleshooting/#a-list-hasnt-updated-in-a-long-time).
+
+Replace the URL on the first line with the address of the list you're removing, then run the command:
+
+```shell title="From the Pi" "https://blocklistproject.github.io/Lists/phishing.txt"
+LIST_URL='https://blocklistproject.github.io/Lists/phishing.txt' && \
+SID=$(printf '{"password":"%s"}' "$(sudo cat /etc/pihole/cli_pw)" \
+  | curl -s http://localhost/api/auth --data @- \
+  | grep -o '"sid":"[^"]*' | cut -d'"' -f4) && \
+curl -s -w 'HTTP %{http_code}\n' -X POST http://localhost/api/lists:batchDelete \
+  -H "X-FTL-SID: $SID" -H 'Content-Type: application/json' \
+  --data "[{\"item\":\"$LIST_URL\",\"type\":\"block\"}]" && \
+curl -s -X DELETE -H "X-FTL-SID: $SID" http://localhost/api/auth
+```
+
+`HTTP 204` means Pi-hole deleted the list, and `HTTP 404` means it found no blocklist with that address.
+To remove an allowlist, change `block` to `allow`.
+If your web interface uses a port other than `80`, add it after each `localhost`, such as `localhost:8080`.
+
+Pi-hole stops using the list right away, so you don't need to update Gravity.
+The dashboard's domain count changes after the next Gravity update.
+
+To use the web interface instead, go to **Lists** and select the trash icon next to the list.
+Pi-hole deletes it without asking you to confirm.
+
+## Back up your configuration
 
 Pi-hole's Teleporter exports your full configuration: blocklists, allowlists, custom domains, regex rules, DNS settings, and DHCP config.
 
-<Steps>
-
 1. In the Pi-hole web interface, go to **Settings** > **Teleporter**.
 1. Select **Export** to download a backup file.
-
-</Steps>
 
 To restore after a rebuild or SD card failure, use the **Import** option on the same page and select the backup file.
 
@@ -1864,7 +1927,7 @@ Store the backup file somewhere other than the Pi, such as on your local compute
 Treat the file as sensitive.
 It includes your full configuration, so store it like any config backup that might hold credentials: never in a shared or public folder.
 
-## Advanced Pi-hole Configuration with pihole.toml
+## Advanced Pi-hole configuration with pihole.toml
 
 If you need to configure Pi-hole's DNS behavior outside the web interface, edit `/etc/pihole/pihole.toml` directly.
 
@@ -1873,9 +1936,6 @@ After editing, restart the FTL service to apply changes:
 ```shell title="From the Pi"
 sudo systemctl restart pihole-FTL
 ```
-
-`pihole-FTL` is the core Pi-hole system service.
-It needs to be restarted when you make core configuration changes.
 
 :::note[Back up the file before you make changes]
 
@@ -1887,7 +1947,7 @@ sudo cp /etc/pihole/pihole.toml /etc/pihole/pihole.toml.bak
 
 :::
 
-### Example: Change Upstream DNS
+### Example: change upstream DNS
 
 Change the addresses in the `[dns]` section of `pihole.toml`:
 
@@ -1907,7 +1967,7 @@ Or for Cloudflare directly:
 ...
 ```
 
-### Reference: Full pihole.toml
+### Reference: full pihole.toml
 
 This is the full `pihole.toml` from my setup, with comments stripped and the password hash redacted.
 Values marked `### CHANGED` were modified from the Pi-hole default.
@@ -2157,21 +2217,19 @@ Values marked `### CHANGED` were modified from the Pi-hole default.
 
 </details>
 
-## Offload Logs to a USB Drive
+## Offload logs to a USB drive
 
 [Verified: Community-reported, August 2026]
 
 The Pi-hole FTL database (`pihole-FTL.db`) grows continuously and can wear out an SD card over months.
 Move the database and log file to a USB drive to protect the SD card and extend its life.
 
-### What You Need
+### What you need
 
 - A USB flash drive
 - The Pi running with Pi-hole installed
 
-### Mount the USB Drive
-
-<Steps>
+### Mount the USB drive
 
 1. Plug in the USB drive and find its device name:
 
@@ -2204,15 +2262,13 @@ Move the database and log file to a USB drive to protect the SD card and extend 
    UUID=YOUR-UUID  /mnt/pihole-logs  ext4  defaults,noatime  0  2
    ```
 
-   Note that this example uses `ext4`.
+   This example uses `ext4`.
    If your USB drive is formatted as exFAT or NTFS instead of ext4, change the filesystem type accordingly.
 
    <details>
    <summary>If you need to format the drive first</summary>
 
    This deletes everything on the drive.
-
-   <Steps>
 
    1. Confirm which device is the USB drive, not an internal disk:
 
@@ -2233,8 +2289,6 @@ Move the database and log file to a USB drive to protect the SD card and extend 
       sudo mkfs.ext4 /dev/YOUR-USB-PARTITION
       ```
 
-   </Steps>
-
    </details>
 
 1. Mount everything in fstab:
@@ -2251,11 +2305,7 @@ Move the database and log file to a USB drive to protect the SD card and extend 
    sudo chown pihole:pihole /mnt/pihole-logs
    ```
 
-</Steps>
-
-### Point Pi-hole to the USB Drive
-
-<Steps>
+### Point Pi-hole to the USB drive
 
 1. Back up the current `pihole.toml`:
 
@@ -2318,17 +2368,13 @@ Move the database and log file to a USB drive to protect the SD card and extend 
    DNS queries from all network devices will fail until the mount is fixed.
    See [FTL database grows too large and FTL fails to start](./troubleshooting/#ftl-database-grows-too-large-and-ftl-fails-to-start) if FTL won't come back up.
 
-</Steps>
-
-## Optional: Set Pi-hole Database Retention
+## Optional: set Pi-hole database retention
 
 [Verified: Tested, August 2026]
 
 By default, Pi-hole keeps 91 days of query history.
 
 If you want to change how many days of history Pi-hole keeps:
-
-<Steps>
 
 1. Set the number of days to keep the database in `pihole.toml`:
 
@@ -2345,8 +2391,6 @@ If you want to change how many days of history Pi-hole keeps:
    sudo systemctl restart pihole-FTL
    ```
 
-</Steps>
-
 ---
 
 # Common Issues and How to Fix Them
@@ -2356,7 +2400,7 @@ Source: https://edwardangert.com/docs/pi-hole/troubleshooting/
 Want Claude Code to run checks like these for you?
 [Give Claude Code Access to Pi-hole Logs and Diagnostics](./claude-code-access/).
 
-## Enable/Disable Debug Logging
+## Enable/disable debug logging
 
 [Verified: Tested, August 2026]
 
@@ -2370,7 +2414,7 @@ sudo systemctl restart pihole-FTL
 
 Change `true` to `false` when you're done troubleshooting.
 
-### How to Create and Share a Pi-hole Debug Log for Support
+### How to create and share a Pi-hole debug log for support
 
 [Verified: Community-reported, August 2026]
 
@@ -2380,8 +2424,6 @@ It does not diagnose errors in your operating system or networking configuration
 Your Pi-hole device and installation need to be functional for the command to work.
 
 If your Pi-hole is configured to log specific URLs, this log contains that list of URLs.
-
-<Steps>
 
 1. Collect a debug log for your Pi-hole:
 
@@ -2402,11 +2444,9 @@ If your Pi-hole is configured to log specific URLs, this log contains that list 
 
 1. Read and follow the template in the popup, and include a description of the problem you're seeing and the debug token.
 
-</Steps>
-
 For more information about Pi-hole debugging, visit the [official Pi-hole forum](https://discourse.pi-hole.net/t/how-do-i-debug-my-pi-hole-installation/3104).
 
-## Troubleshoot Pi-hole Installation Issues
+## Troubleshoot Pi-hole installation issues
 
 ### SSH host key mismatch after rebuild
 
@@ -2471,7 +2511,7 @@ sudo systemctl disable lighttpd && \
 sudo systemctl restart pihole-FTL
 ```
 
-**Check what port FTL is actually using**:
+**Check what port FTL is using**:
 
 ```shell title="From the Pi"
 pihole-FTL --config webserver.port
@@ -2527,8 +2567,6 @@ or the Pi's own LAN IP.
 
 **Check**:
 
-<Steps>
-
 1. Watch live queries.
    Look for a single source IP flooding requests:
 
@@ -2543,8 +2581,6 @@ or the Pi's own LAN IP.
    ```shell title="From the Pi"
    dig google.com @1.1.1.1
    ```
-
-</Steps>
 
 **Fix**: In **Settings** > **All Settings** > **DNS**, raise `dns.maxConcurrent` to `300` or `500`.
 Treat this as a symptom fix.
@@ -2638,8 +2674,6 @@ sudo du -sh /var/cache/apt/archives && apt list --installed 2>/dev/null | grep n
 
 **Fix**: Clear the cache, stop it from recurring, and move Netdata to the stable channel.
 
-<Steps>
-
 1. Clear the apt cache:
 
    ```shell title="From the Pi"
@@ -2658,8 +2692,6 @@ sudo du -sh /var/cache/apt/archives && apt list --installed 2>/dev/null | grep n
    wget -O /tmp/netdata-kickstart.sh https://get.netdata.cloud/kickstart.sh && \
    sh /tmp/netdata-kickstart.sh --reinstall --stable-channel --disable-telemetry
    ```
-
-</Steps>
 
 ### NTP warnings in the Pi-hole dashboard
 
@@ -2685,31 +2717,25 @@ sudo pihole-FTL --config ntp.sync.active false && \
 sudo systemctl restart pihole-FTL
 ```
 
-## Blocklists and Allowlists
+## Blocklists and allowlists
 
-### Troubleshoot a Broken Service
+### Troubleshoot a broken service
 
 [Verified: Tested, August 2026]
 
 If the broken service is Disney+, Hulu, Paramount+, YouTube, Netflix, Max, Apple TV+, Samsung Smart TVs, Amazon Fire TV, Roku, or Monday.com, check [Fix Streaming Services and Other Broken Sites](./block-allow-lists/#fix-streaming-services-and-other-broken-sites) first - it has tested domain lists for each.
 Use the general method below for anything else.
 
-#### Step 1: Check if Pi-hole is the problem
-
-<Steps>
+#### Step 1: check if Pi-hole is the problem
 
 1. In the Pi-hole web interface, go to **Disable** and choose a duration (5 minutes is usually enough).
 1. Try the broken service again.
 1. If it works with Pi-hole disabled, Pi-hole is blocking something the service needs.
    Continue to find the blocked domain.
 
-</Steps>
-
 If it's still broken with Pi-hole disabled, the problem is elsewhere.
 
-#### Step 2: Find the blocked domain
-
-<Steps>
+#### Step 2: find the blocked domain
 
 1. Re-enable Pi-hole.
 1. In the Pi-hole web interface, go to **Query Log**.
@@ -2717,43 +2743,34 @@ If it's still broken with Pi-hole disabled, the problem is elsewhere.
 1. In the query log, filter by the device's IP address or name.
 1. Look for domains with a **Blocked** status that appeared when you tried the service.
 
-</Steps>
-
-#### Step 3: Allowlist the domain
-
-<Steps>
+#### Step 3: allowlist the domain
 
 1. In the Query Log, select the blocked domain.
 1. Select **Allow** to add it to your allowlist.
 1. Try the service again.
 
-</Steps>
-
 You may need to repeat this.
 Some services check multiple domains sequentially, so you might need to allowlist several before the service works.
 
-#### Step 4: If you can't find the domain
-
-<Steps>
+#### Step 4: if you can't find the domain
 
 1. In the query log, search for part of the service name (for example, `disney`).
 1. If nothing appears, look for blocked requests to CDN or analytics domains that coincide with your attempts to use the service.
 1. As a last resort: disable Pi-hole, use the service, then check the log for all domains the service contacted.
    These are candidates for your allowlist.
 
-</Steps>
-
 #### When allowlisting isn't enough
 
 Some services can't be fixed by allowlisting because ads and content come from the same domains.
-Hulu's ad-supported tier and YouTube video ads are the main examples.
-Options in those cases:
+YouTube video ads are the clearest example: there's no separate ad domain to touch.
+
+For services in this category, options include:
 
 - Upgrade to ad-free tiers
 - Accept that DNS-level blocking has limits for those specific services
 - Use a browser extension for web-based viewing
 
-### Custom Filtering Rules
+### Custom filtering rules
 
 [Verified: Community-reported, August 2026]
 
@@ -2763,7 +2780,7 @@ Add them via CLI or in the web interface under **Domains** > **Regex filter**.
 These rules run against every queried domain in real time, so keep the list reasonably short and test after adding.
 Regex rules can cause false positives that don't show up until something breaks.
 
-### Fix List Health Issues
+### Fix list health issues
 
 [Verified: Community-reported, August 2026]
 
@@ -2804,8 +2821,20 @@ HaGeZi provides separate `-adblock` versions for exactly this reason - the plain
 
 Run `sudo pihole -g` and check the output.
 If a list shows "No changes detected" for weeks, visit the source repo and check whether it's still maintained.
+
+An archived list can keep downloading without errors, so also check its `Last modified` date.
+The date is usually in the comment lines at the top of the list file.
+Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
+
+```shell
+curl -s https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt | grep -m 1 -iE 'last (modified|updated)'
+```
+
+If the command prints nothing, check that the URL is correct.
+Some lists don't include a date.
+
 Blocklist projects get archived - [anudeepND/whitelist](https://github.com/anudeepND/whitelist) was archived in August 2025, for example.
-If a source goes dark, replace it.
+If a source goes dark, [remove it](./maintenance/#remove-a-blocklist-from-pi-hole) and replace it if you still need that coverage.
 [OISD Big](https://oisd.nl/) is a good general-purpose fallback, and [The Firebog](https://firebog.net/) still curates a list of actively maintained sources.
 
 #### A list URL returns a 404
@@ -2823,7 +2852,7 @@ If it's clean, the warning is stale.
 
 **Fix**: `sudo systemctl restart pihole-FTL` clears it.
 
-#### How to Update Deprecated HaGeZi URL Lists to Adblock Format
+#### How to update deprecated HaGeZi URL lists to Adblock format
 
 [Verified: Tested, August 2026]
 
@@ -2833,15 +2862,12 @@ If it's clean, the warning is stale.
 **Cause**: HaGeZi [deprecated the legacy `domains` and `hosts` format lists](https://github.com/hagezi/dns-blocklists/discussions/10545) on August 1, 2026.
 Those formats enumerate every subdomain explicitly, which made files huge and unable to block unknown subdomains.
 Only software using an outdated matching engine - Pi-hole with FTL older than v5.22, plus old versions of Blocky, Diversion, pfBlockerNG, and similar - ever needed them.
-If you heard about this change and are looking to update your HaGeZi lists to the new format, that's exactly what the fix below does.
 
 **Fix**: Switch the list to the `adblock` format, which HaGeZi is not deprecating and which Pi-hole v6 (FTL well past v5.22) supports natively.
 
 The lists in [Recommended Blocklists](./block-allow-lists/#recommended-blocklists) already use the `adblock` path, so if you copied your list URLs from there, no change is needed.
 
 If you added a HaGeZi list some other way and it's now broken, replace it with a new one:
-
-<Steps>
 
 1. In the Pi-hole web interface, go to **Lists**.
 1. Use the search box to find the list you want to replace and select the trash icon to remove it.
@@ -2858,8 +2884,6 @@ If you added a HaGeZi list some other way and it's now broken, replace it with a
    ```
 
    Gravity also runs automatically on a weekly schedule.
-
-</Steps>
 
 After 2026-08-01, the old `/domains/` and `/hosts/` URLs only work from HaGeZi's separate [legacy repo](https://github.com/hagezi/dns-blocklists-legacy), which still gets daily updates but isn't the primary distribution.
 
@@ -2930,8 +2954,6 @@ Also verify the Pi's Tailscale IP is entered correctly as the nameserver - it sh
 
 [Verified: Tested, August 2026]
 
-<Steps>
-
 1. Confirm IP forwarding is active:
 
    ```shell title="From the Pi"
@@ -2948,8 +2970,6 @@ Also verify the Pi's Tailscale IP is entered correctly as the nameserver - it sh
 
 1. Confirm the exit node is approved in the Tailscale admin console.
    Unapproved exit nodes don't route traffic even if the client selects them.
-
-</Steps>
 
 ### SSH into the Pi from anywhere on your tailnet
 
@@ -2972,8 +2992,6 @@ Without it, all traffic including the SSH connection routes through the exit nod
 
 [Verified: Tested, August 2026]
 
-<Steps>
-
 1. Confirm the `tailscale0` UFW rule is in place:
 
    ```shell title="From the Pi"
@@ -2988,15 +3006,11 @@ Without it, all traffic including the SSH connection routes through the exit nod
    sudo ufw allow in on tailscale0 comment 'Tailscale'
    ```
 
-</Steps>
-
-## Verify Pi-hole Is Working
+## Verify Pi-hole is working
 
 [Verified: Tested, August 2026]
 
 After you complete the Pi-hole setup:
-
-<Steps>
 
 1. Check the dashboard.
    Total queries should be increasing as devices make DNS requests.
@@ -3021,8 +3035,6 @@ After you complete the Pi-hole setup:
    Pi-hole only works for devices using it as their DNS server.
    If you configured it in your router's DHCP settings, devices need to renew their DHCP lease to pick up the new DNS server.
    You can force this by disconnecting and reconnecting Wi-Fi, or restarting the device.
-
-</Steps>
 
 ---
 

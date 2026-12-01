@@ -1,7 +1,7 @@
 ---
 slug: docs/pi-hole/maintenance
 title: "Pi-hole Maintenance and Advanced Configuration"
-description: "How to update Pi-hole, back up your configuration with Teleporter, edit pihole.toml, and offload the FTL database to a USB drive to extend SD card lifespan."
+description: "How to update Pi-hole, remove a blocklist, back up your configuration with Teleporter, edit pihole.toml, and offload the FTL database to a USB drive to extend SD card lifespan."
 category: "Personal Reference Documentation"
 prev:
   link: /docs/pi-hole/tailscale/
@@ -14,11 +14,12 @@ next:
 import { Steps, Code } from '@astrojs/starlight/components';
 import piholeToml from './pihole.toml.example?raw';
 import Verified from '../../../components/Verified.astro';
+import RemoveList from './_remove-list.mdx';
 export const highlights = ["<redacted>", "### CHANGED"];
 
 <Verified date="2026-08" method="tested" />
 
-After the Pi is set up and running, use this page as a reference for [confirming sudo requires a password](#optional-require-a-password-for-sudo-commands), [running manual updates](#update-pi-hole), configuring [backups](#back-up-your-configuration) of your Pi configuration, [using a USB drive to store logs](#offload-logs-to-a-usb-drive), or setting [how long query history is kept](#optional-set-pi-hole-database-retention).
+After the Pi is set up and running, use this page as a reference for [confirming sudo requires a password](#optional-require-a-password-for-sudo-commands), [running manual updates](#update-pi-hole), [removing a blocklist](#remove-a-blocklist-from-pi-hole), configuring [backups](#back-up-your-configuration) of your Pi configuration, [using a USB drive to store logs](#offload-logs-to-a-usb-drive), or setting [how long query history is kept](#optional-set-pi-hole-database-retention).
 
 All of these sections are optional.
 
@@ -84,6 +85,15 @@ Run these whenever Pi-hole releases a new version, or after adding or changing b
 sudo pihole -up && \
 sudo pihole -g
 ```
+
+## Remove a blocklist from Pi-hole
+
+<Verified date="2026-12" method="tested" />
+
+Remove a list when its project is archived or stops updating, or when you no longer want what it blocks.
+To check a list's age, see [A list hasn't updated in a long time](/docs/pi-hole/troubleshooting/#a-list-hasnt-updated-in-a-long-time).
+
+<RemoveList />
 
 ## Back up your configuration
 

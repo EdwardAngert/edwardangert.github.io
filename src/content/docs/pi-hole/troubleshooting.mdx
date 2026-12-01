@@ -466,8 +466,20 @@ HaGeZi provides separate `-adblock` versions for exactly this reason - the plain
 
 Run `sudo pihole -g` and check the output.
 If a list shows "No changes detected" for weeks, visit the source repo and check whether it's still maintained.
+
+An archived list can keep downloading without errors, so also check its `Last modified` date.
+The date is usually in the comment lines at the top of the list file.
+Open the list URL in a browser, or print the date from a terminal, replacing the URL with your list's:
+
+```shell
+curl -s https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt | grep -m 1 -iE 'last (modified|updated)'
+```
+
+If the command prints nothing, check that the URL is correct.
+Some lists don't include a date.
+
 Blocklist projects get archived - [anudeepND/whitelist](https://github.com/anudeepND/whitelist) was archived in August 2025, for example.
-If a source goes dark, replace it.
+If a source goes dark, [remove it](/docs/pi-hole/maintenance/#remove-a-blocklist-from-pi-hole) and replace it if you still need that coverage.
 [OISD Big](https://oisd.nl/) is a good general-purpose fallback, and [The Firebog](https://firebog.net/) still curates a list of actively maintained sources.
 
 #### A list URL returns a 404
